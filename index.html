@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalp Kalbe Karşı</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #fff0f3 0%, #ffe4e6 50%, #fbcfe8 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.5s ease, color 0.3s ease;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 30%, rgba(251, 207, 232, 0.4) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 228, 230, 0.4) 0%, transparent 50%);
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        .dark body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: #fce7f3;
+        }
+
+        .dark body::before {
+            background: radial-gradient(circle at 20% 30%, rgba(131, 24, 67, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(88, 28, 135, 0.2) 0%, transparent 50%);
+        }
+
+        /* 3D Card Flip Styles */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s cubic-bezier(0.4, 0.0, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+            will-change: transform;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #fbcfe8 0%, #f9a8d4 100%);
+            border: 2px solid #f472b6;
+        }
+
+        .card-back {
+            background-color: white;
+            transform: rotateY(180deg);
+            border: 2px solid #fce7f3;
+        }
+
+        .dark .card-back {
+            background-color: #333;
+            border-color: #444;
+        }
+
+        .dark .bg-white\/80 {
+            background-color: rgba(45, 45, 45, 0.8);
+            border-color: #444;
+        }
+
+        .dark .bg-white {
+            background-color: #2d2d2d;
+            border-color: #444;
+            color: #f472b6;
+        }
+
+        .dark .text-pink-600 {
+            color: #f9a8d4;
+        }
+
+        .dark .text-gray-500,
+        .dark .text-gray-600 {
+            color: #d1d5db;
+        }
+
+        .dark .bg-pink-50 {
+            background-color: #1f1f1f;
+        }
+
+        .dark #win-modal {
+            background-color: rgba(0, 0, 0, 0.7);
+        }
+
+        .dark #win-content {
+            background-color: #1a1a1a;
+            border: 2px solid #831843;
+            box-shadow: 0 0 25px rgba(244, 114, 182, 0.2);
+        }
+
+        .dark #win-content h2 {
+            color: #f9a8d4;
+        }
+
+        .dark #win-content p {
+            color: #d1d5db;
+        }
+
+        .dark #win-content .bg-pink-50 {
+            background-color: rgba(244, 114, 182, 0.1);
+        }
+
+        .dark .message-box {
+            background-color: rgba(30, 30, 30, 0.8);
+            border-color: #831843;
+            color: #f9a8d4;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Floating Animation for Background */
+        @keyframes float {
+            0% {
+                transform: translateY(0px) rotate(0deg);
+                opacity: 0.6;
+            }
+
+            50% {
+                transform: translateY(-20px) rotate(10deg);
+                opacity: 0.8;
+            }
+
+            100% {
+                transform: translateY(0px) rotate(0deg);
+                opacity: 0.6;
+            }
+        }
+
+        .floating-bg {
+            position: absolute;
+            font-size: 2rem;
+            opacity: 0.4;
+            z-index: -1;
+            animation: float 6s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        /* Message Animation */
+        .message-fade {
+            animation: fadeInOut 2s ease-in-out forwards;
+        }
+
+        @keyframes fadeInOut {
+            0% {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            10% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            90% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+        }
+
+        /* Confetti */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(720deg);
+            }
+        }
+
+        /* Heartbeat for matched pairs */
+        @keyframes heartbeat {
+            0% {
+                transform: rotateY(180deg) translateZ(1px) scale(1);
+            }
+
+            14% {
+                transform: rotateY(180deg) translateZ(1px) scale(1.1);
+            }
+
+            28% {
+                transform: rotateY(180deg) translateZ(1px) scale(1);
+            }
+
+            42% {
+                transform: rotateY(180deg) translateZ(1px) scale(1.1);
+            }
+
+            70% {
+                transform: rotateY(180deg) translateZ(1px) scale(1);
+            }
+        }
+
+        .matched .card-inner {
+            animation: heartbeat 1.5s infinite;
+        }
+
+        .matched .card-face {
+            box-shadow: 0 0 15px rgba(244, 114, 182, 0.6);
+        }
+
+        /* Sound Toggle Button */
+        .sound-toggle {
+            transition: all 0.3s ease;
+        }
+
+        .sound-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .sound-off {
+            opacity: 0.5;
+        }
+    </style>
+    <base target="_blank">
+</head>
+
+<body class="flex flex-col items-center justify-center min-h-screen p-4 relative">
+
+    <!-- Background Decorations -->
+    <div class="floating-bg" style="top: 10%; left: 10%; animation-delay: 0s;">❤️</div>
+    <div class="floating-bg" style="top: 20%; right: 15%; animation-delay: 1s;">💖</div>
+    <div class="floating-bg" style="bottom: 20%; left: 20%; animation-delay: 2s;">🌸</div>
+    <div class="floating-bg" style="bottom: 10%; right: 10%; animation-delay: 3s;">✨</div>
+
+    <!-- Header -->
+    <div class="text-center mb-6 z-10 relative w-full max-w-md px-10">
+        <!-- Toggles Container -->
+        <div class="absolute -top-4 left-0 flex flex-col gap-2 z-20">
+            <!-- Dark Mode Toggle -->
+            <button id="theme-toggle" onclick="toggleDarkMode()"
+                class="bg-white/80 backdrop-blur-sm p-2 rounded-full shadow-md border border-pink-200 text-pink-500 hover:bg-pink-50 transition-all duration-300"
+                title="Karanlık/Aydınlık Mod">
+                <svg id="theme-icon-dark" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" fill="none"
+                    viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+                <svg id="theme-icon-light" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                    viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 3v1m0 16v1m9-9h-1M4 9h-1m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+            </button>
+
+            <!-- Sound Toggle -->
+            <button id="sound-toggle" onclick="toggleSound()"
+                class="sound-toggle bg-white/80 backdrop-blur-sm p-2 rounded-full shadow-md border border-pink-200 text-pink-500 hover:bg-pink-50"
+                title="Sesi Aç/Kapat">
+                <svg id="sound-icon-on" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+                    viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+                <svg id="sound-icon-off" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden" fill="none"
+                    viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                </svg>
+            </button>
+        </div>
+
+        <h1 class="text-3xl md:text-5xl font-bold text-pink-600 mb-2 drop-shadow-sm leading-tight">Kalp Kalbe Karşı</h1>
+
+    </div>
+
+    <!-- Stats Bar -->
+    <div
+        class="flex gap-8 mb-6 bg-white/80 backdrop-blur-sm px-8 py-3 rounded-full shadow-lg border border-pink-100 z-10">
+        <div class="text-center">
+            <span class="block text-xs text-gray-500 uppercase tracking-wider">Hamle</span>
+            <span id="move-count" class="text-2xl font-bold text-pink-600">0</span>
+        </div>
+        <div class="text-center">
+            <span class="block text-xs text-gray-500 uppercase tracking-wider">Eşleşme</span>
+            <span id="match-count" class="text-2xl font-bold text-pink-600">0/8</span>
+        </div>
+    </div>
+
+    <!-- Message Display Area -->
+    <div id="message-area" class="h-12 mb-4 flex items-center justify-center z-10">
+        <!-- Messages will appear here -->
+    </div>
+
+    <!-- Game Grid -->
+    <div class="grid grid-cols-4 gap-3 md:gap-4 w-full max-w-md aspect-square z-10 mb-8" id="game-grid">
+        <!-- Cards will be injected here by JS -->
+    </div>
+
+    <!-- Controls -->
+    <button onclick="restartGame()"
+        class="z-10 bg-white text-pink-500 hover:bg-pink-50 font-bold py-3 px-8 rounded-full shadow-lg border-2 border-pink-200 transition transform hover:scale-105 active:scale-95 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        Yeniden Oyna
+    </button>
+
+    <!-- Win Modal -->
+    <div id="win-modal"
+        class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center z-50 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full mx-4 text-center shadow-2xl transform scale-90 transition-transform duration-300"
+            id="win-content">
+            <div class="text-6xl mb-4 animate-bounce">💕</div>
+            <h2 class="text-3xl font-bold text-pink-600 mb-2">Tebrikler bebeğim!</h2>
+            <p class="text-gray-600 mb-6">Seni çoook seviyorum.</p>
+            <div class="bg-pink-50 rounded-xl p-4 mb-6">
+                <p class="text-sm text-gray-500">Toplam Hamle</p>
+                <p id="final-moves" class="text-3xl font-bold text-pink-600">0</p>
+            </div>
+            <button onclick="restartGame()"
+                class="w-full bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold py-3 px-6 rounded-xl shadow-lg hover:shadow-xl transition transform hover:-translate-y-1">
+                Tekrar Oyna
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Game Data
+        const icons = ['❤️', '💖', '🌸', '🌹', '🎁', '⭐', '💌', '🍓'];
+        const romanticMessages = [
+            "Kalbim sana ait ❤️",
+            "Doğru eşleşme, tıpkı biz 😉",
+            "Harikasın aşkım!💕",
+            "Vayyy bu çok iyiydi✨",
+            "Bu ne güzellik ya fıstık 💖",
+            "Offf muhteşemsin🌹",
+            "Bambaşka bir şeysin sen🏆",
+            "İşte bu! 🎯"
+        ];
+
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let isLocked = false;
+        let soundEnabled = true;
+
+        // Audio Context for generating sounds
+        let audioContext = null;
+
+        // DOM Elements
+        const grid = document.getElementById('game-grid');
+        const moveDisplay = document.getElementById('move-count');
+        const matchDisplay = document.getElementById('match-count');
+        const messageArea = document.getElementById('message-area');
+        const winModal = document.getElementById('win-modal');
+        const winContent = document.getElementById('win-content');
+        const finalMovesDisplay = document.getElementById('final-moves');
+        const soundIconOn = document.getElementById('sound-icon-on');
+        const soundIconOff = document.getElementById('sound-icon-off');
+
+        // Initialize Audio Context on first user interaction
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Sound Functions using Web Audio API
+        function playFlipSound() {
+            if (!soundEnabled || !audioContext) return;
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.setValueAtTime(600, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(800, audioContext.currentTime + 0.1);
+
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.1);
+        }
+
+        function playMatchSound() {
+            if (!soundEnabled || !audioContext) return;
+
+            // Play a happy major chord arpeggio
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+
+            notes.forEach((freq, index) => {
+                setTimeout(() => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+
+                    oscillator.frequency.value = freq;
+                    oscillator.type = 'sine';
+
+                    gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                    gainNode.gain.linearRampToValueAtTime(0.15, audioContext.currentTime + 0.05);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.4);
+                }, index * 80);
+            });
+        }
+
+        function playMismatchSound() {
+            if (!soundEnabled || !audioContext) return;
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.setValueAtTime(300, audioContext.currentTime);
+            oscillator.frequency.linearRampToValueAtTime(200, audioContext.currentTime + 0.3);
+
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.3);
+        }
+
+        function playWinSound() {
+            if (!soundEnabled || !audioContext) return;
+
+            // Victory fanfare
+            const melody = [
+                { freq: 523.25, time: 0, duration: 0.2 },      // C5
+                { freq: 523.25, time: 0.2, duration: 0.2 },    // C5
+                { freq: 523.25, time: 0.4, duration: 0.2 },    // C5
+                { freq: 659.25, time: 0.6, duration: 0.4 },    // E5 (long)
+                { freq: 783.99, time: 1.0, duration: 0.2 },    // G5
+                { freq: 659.25, time: 1.2, duration: 0.6 },    // E5 (long)
+            ];
+
+            melody.forEach(note => {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                oscillator.frequency.value = note.freq;
+                oscillator.type = 'triangle';
+
+                const startTime = audioContext.currentTime + note.time;
+
+                gainNode.gain.setValueAtTime(0, startTime);
+                gainNode.gain.linearRampToValueAtTime(0.2, startTime + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + note.duration);
+
+                oscillator.start(startTime);
+                oscillator.stop(startTime + note.duration);
+            });
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            if (soundEnabled) {
+                soundIconOn.classList.remove('hidden');
+                soundIconOff.classList.add('hidden');
+                initAudio(); // Initialize audio context if not already done
+            } else {
+                soundIconOn.classList.add('hidden');
+                soundIconOff.classList.remove('hidden');
+            }
+        }
+
+        // Dark Mode Functions
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            updateThemeIcons(isDark);
+        }
+
+        function updateThemeIcons(isDark) {
+            const darkIcon = document.getElementById('theme-icon-dark');
+            const lightIcon = document.getElementById('theme-icon-light');
+            if (isDark) {
+                darkIcon.classList.remove('hidden');
+                lightIcon.classList.add('hidden');
+            } else {
+                darkIcon.classList.add('hidden');
+                lightIcon.classList.remove('hidden');
+            }
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = savedTheme === 'dark' || (!savedTheme && prefersDark);
+
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+            updateThemeIcons(isDark);
+        }
+
+        // Initialize Game
+        function initGame() {
+            // Initialize audio on first interaction if not already done
+            document.body.addEventListener('click', initAudio, { once: true });
+
+            // Reset state
+            matchedPairs = 0;
+            moves = 0;
+            flippedCards = [];
+            isLocked = false;
+
+            // Update UI
+            moveDisplay.textContent = '0';
+            matchDisplay.textContent = '0/8';
+            messageArea.innerHTML = '';
+            winModal.classList.add('hidden');
+            winModal.classList.remove('flex');
+            winModal.style.opacity = '0';
+
+            // Create card pairs
+            cards = [...icons, ...icons];
+
+            // Shuffle
+            cards.sort(() => Math.random() - 0.5);
+
+            // Render grid
+            renderGrid();
+        }
+
+        function renderGrid() {
+            grid.innerHTML = '';
+            cards.forEach((icon, index) => {
+                const card = document.createElement('div');
+                card.className = 'card perspective-1000 aspect-square';
+                card.dataset.index = index;
+                card.dataset.icon = icon;
+
+                card.innerHTML = `
+                    <div class="card-inner w-full h-full relative">
+                        <div class="card-face card-front">
+                            <span class="text-3xl md:text-4xl opacity-50">💕</span>
+                        </div>
+                        <div class="card-face card-back">
+                            <span class="text-4xl md:text-5xl select-none">${icon}</span>
+                        </div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => flipCard(card));
+                grid.appendChild(card);
+            });
+        }
+
+        function flipCard(card) {
+            if (isLocked) return;
+            if (card.classList.contains('flipped')) return;
+            if (card.classList.contains('matched')) return;
+            if (flippedCards.length >= 2) return;
+
+            // Play flip sound
+            playFlipSound();
+
+            // Flip animation
+            card.classList.add('flipped');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                moveDisplay.textContent = moves;
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            isLocked = true;
+            const [card1, card2] = flippedCards;
+            const match = card1.dataset.icon === card2.dataset.icon;
+
+            if (match) {
+                handleMatch(card1, card2);
+            } else {
+                handleMismatch(card1, card2);
+            }
+        }
+
+        function handleMatch(card1, card2) {
+            setTimeout(() => {
+                // Synchronize animation delay across all matched elements
+                const duration = 1500; // ms (must match CSS heartbeat duration)
+                const elapsed = Date.now() % duration;
+                const syncDelay = -elapsed;
+
+                const inner1 = card1.querySelector('.card-inner');
+                const inner2 = card2.querySelector('.card-inner');
+
+                inner1.style.animationDelay = `${syncDelay}ms`;
+                inner2.style.animationDelay = `${syncDelay}ms`;
+
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedPairs++;
+                matchDisplay.textContent = `${matchedPairs}/8`;
+
+                // Play match sound
+                playMatchSound();
+
+                showMessage();
+
+                flippedCards = [];
+                isLocked = false;
+
+                if (matchedPairs === 8) {
+                    handleWin();
+                }
+            }, 500);
+        }
+
+        function handleMismatch(card1, card2) {
+            setTimeout(() => {
+                // Play mismatch sound
+                playMismatchSound();
+
+                card1.classList.remove('flipped');
+                card2.classList.remove('flipped');
+                flippedCards = [];
+                isLocked = false;
+            }, 1000);
+        }
+
+        function showMessage() {
+            const message = romanticMessages[Math.floor(Math.random() * romanticMessages.length)];
+            const msgElement = document.createElement('div');
+            msgElement.className = 'message-fade message-box text-pink-600 font-bold text-lg md:text-xl bg-white/90 backdrop-blur-sm px-6 py-2 rounded-full shadow-md border border-pink-200 transition-all duration-300';
+            msgElement.textContent = message;
+
+            messageArea.innerHTML = '';
+            messageArea.appendChild(msgElement);
+
+            setTimeout(() => {
+                msgElement.remove();
+            }, 2000);
+        }
+
+        function handleWin() {
+            setTimeout(() => {
+                // Play win sound
+                playWinSound();
+
+                finalMovesDisplay.textContent = moves;
+                winModal.classList.remove('hidden');
+                winModal.classList.add('flex');
+
+                // Trigger reflow
+                void winModal.offsetWidth;
+
+                winModal.style.opacity = '1';
+                winContent.classList.remove('scale-90');
+                winContent.classList.add('scale-100');
+
+                createConfetti();
+            }, 500);
+        }
+
+        function createConfetti() {
+            const colors = ['#ec4899', '#f472b6', '#fbbf24', '#60a5fa', '#a78bfa'];
+
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                    confetti.style.opacity = Math.random();
+                    document.body.appendChild(confetti);
+
+                    setTimeout(() => confetti.remove(), 5000);
+                }, i * 50);
+            }
+        }
+
+        function restartGame() {
+            // Fade out modal if open
+            winModal.style.opacity = '0';
+            setTimeout(() => {
+                winModal.classList.add('hidden');
+                winModal.classList.remove('flex');
+                initGame();
+            }, 300);
+        }
+
+        // Start game on load
+        initTheme();
+        initGame();
+    </script>
+</body>
+
+</html>
